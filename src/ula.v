@@ -1,3 +1,4 @@
+//Módulo de adição.
 module ula_add(
     input wire [31:0] A,
     input wire [31:0] B,
@@ -8,7 +9,7 @@ module ula_add(
 
 endmodule
 
-
+//Módulo de subtração.
 module ula_sub(
     input wire [31:0] A,
     input wire [31:0] B,
@@ -23,7 +24,7 @@ module ula_sub(
 
 endmodule
 
-
+//Módulo And.
 module ula_and(
     input wire [31:0] A,
     input wire [31:0] B,
@@ -34,7 +35,7 @@ module ula_and(
 
 endmodule
 
-
+//Módulo Or.
 module ula_or(
     input wire [31:0] A,
     input wire [31:0] B,
@@ -45,7 +46,7 @@ module ula_or(
 
 endmodule
 
-
+//Módulo Set Less Than.
 module ula_slt(
     input wire [31:0] SubResult,
     input wire Overflow,
@@ -59,7 +60,7 @@ module ula_slt(
 
 endmodule
 
-
+//Integração dos módulos e admnistração dos sinais de entrada e saída.
 module ula(
     input wire [31:0] A,
     input wire [31:0] B,
@@ -108,8 +109,8 @@ module ula(
     );
 
     always @(*) begin
-
-        case (ALUControl)
+        //Analisando a operação selecionada.
+        case (ULAControl)
 
             3'b000: Result = AddResult;
             3'b001: Result = SubResult;

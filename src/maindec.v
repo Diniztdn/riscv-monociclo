@@ -50,7 +50,7 @@ module maindec(
                     2'b00, 1'b0, 2'b10, 1'b0
                 };
 
-            //BEQ.
+            //Branches: BEQ, BNE.
             7'b1100011:
                 controles = {
                     1'b0, 2'b10, 1'b0, 1'b0,

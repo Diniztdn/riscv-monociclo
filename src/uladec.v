@@ -13,7 +13,7 @@ module uladec(
             2'b00:
                 ULAControl = 3'b000;
 
-            //BEQ: subtração.
+            //BEQ e BNE: subtração.
             2'b01:
                 ULAControl = 3'b001;
 

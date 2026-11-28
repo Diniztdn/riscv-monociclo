@@ -12,7 +12,7 @@ module regfile_tb;
     wire [31:0] rd1;
     wire [31:0] rd2;
 
-    // Instanciação do banco de registradores
+    //Instanciação do banco de registradores.
     registerfile uut(
         .clk(clk),
         .we3(we3),
@@ -24,7 +24,7 @@ module regfile_tb;
         .rd2(rd2)
     );
 
-    // Gerador de clock
+    //Gerador de clock.
     always #5 clk = ~clk;
 
     initial begin
@@ -38,7 +38,7 @@ module regfile_tb;
 
         wd3 = 0;
 
-        // TESTE 1: Escrever 100 em x5
+        //TESTE 1: Escrever 100 em x5.
         we3 = 1;
         a3 = 5'd5;
         wd3 = 32'd100;
@@ -54,14 +54,14 @@ module regfile_tb;
         else
             $display("Falha: Erro na escrita em x5.");
 
-        // TESTE 2: Escrever 50 em x6
+        //TESTE 2: Escrever 50 em x6.
         a3 = 5'd6;
         wd3 = 32'd50;
 
         @(posedge clk);
         #1;
 
-        // TESTE 3: Leitura simultanea de x5 e x6
+        //TESTE 3: Leitura simultanea de x5 e x6.
         a1 = 5'd5;
         a2 = 5'd6;
         #1;
@@ -71,7 +71,7 @@ module regfile_tb;
         else
             $display("Falha: Erro nas portas de leitura.");
 
-        // TESTE 4: Tentar escrever em x0
+        //TESTE 4: Tentar escrever em x0.
         a3 = 5'd0;
         wd3 = 32'd999;
 
@@ -87,7 +87,7 @@ module regfile_tb;
         else
             $display("Falha: x0 foi alterado.");
 
-        // TESTE 5: Escrita desabilitada
+        //TESTE 5: Escrita desabilitada.
         we3 = 0;
         a3 = 5'd6;
         wd3 = 32'd200;

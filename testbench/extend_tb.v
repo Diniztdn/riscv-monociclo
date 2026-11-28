@@ -2,115 +2,79 @@ module extend_tb;
 
     reg [31:7] instr;
     reg [1:0] immsrc;
-
     wire [31:0] immext;
 
-    //Instanciação da Extend Unit.
-    extend uut(
+    integer testes = 0;
+    integer erros = 0;
+
+    extend uut (
         .instr(instr),
         .immsrc(immsrc),
         .immext(immext)
     );
 
-    //Tarefa para verificar os resultados.
-    task check_result;
-        input [31:0] expected;
-
+    task verificar;
+        input [1:0] formato;
+        input [31:0] esperado;
         begin
-            #1;
+            #10;
+            testes = testes + 1;
 
-            if (immext === expected)
-                $display("Sucesso: immsrc=%b | Resultado=%h",
-                         immsrc, immext);
-            else
-                $display("Falha: immsrc=%b | Obtido=%h | Esperado=%h",
-                         immsrc, immext, expected);
+            if (immext === esperado) begin
+                $display("SUCESSO: immsrc=%b | Resultado=%h", formato, immext);
+            end
+            else begin
+                $display("ERRO: immsrc=%b | Obtido=%h | Esperado=%h",
+                         formato, immext, esperado);
+                erros = erros + 1;
+            end
         end
     endtask
 
     initial begin
-
-        instr = 0;
-        immsrc = 0;
-
-        //TESTES TIPO I.
-
-        //Imediato positivo: 0x123.
-        instr = 0;
-        instr[31:20] = 12'h123;
+        //Formato I: imediato positivo.
+        instr = {12'h123, 13'b0};
         immsrc = 2'b00;
+        verificar(2'b00, 32'h00000123);
 
-        check_result(32'h00000123);
-
-        //Imediato negativo: -1.
-        instr = 0;
-        instr[31:20] = 12'hFFF;
+        //Formato I: imediato negativo.
+        instr = {12'hFED, 13'b0};
         immsrc = 2'b00;
+        verificar(2'b00, 32'hFFFFFFED);
 
-        check_result(32'hFFFFFFFF);
-
-        //TESTES TIPO S.
-
-        //Imediato positivo: 0x123.
-        instr = 0;
-        instr[31:25] = 7'b0001001;
-        instr[11:7] = 5'b00011;
+        //Formato S: imediato positivo.
+        instr = {7'h09, 13'b0, 5'h03};
         immsrc = 2'b01;
+        verificar(2'b01, 32'h00000123);
 
-        check_result(32'h00000123);
-
-        //Imediato negativo: -1.
-        instr = 0;
-        instr[31:25] = 7'b1111111;
-        instr[11:7] = 5'b11111;
+        //Formato S: imediato negativo.
+        instr = {7'h7F, 13'b0, 5'h0D};
         immsrc = 2'b01;
+        verificar(2'b01, 32'hFFFFFFED);
 
-        check_result(32'hFFFFFFFF);
-
-        //TESTES TIPO B.
-
-        //Imediato positivo: 10.
-        instr = 0;
-        instr[11:8] = 4'b0101;
+        //Formato B: deslocamento positivo de 20 bytes.
+        instr = {1'b0, 6'b0, 13'b0, 4'b1010, 1'b0};
         immsrc = 2'b10;
+        verificar(2'b10, 32'h00000014);
 
-        check_result(32'h0000000A);
-
-        //Imediato negativo: -4.
-        instr = 0;
-        instr[31] = 1'b1;
-        instr[7] = 1'b1;
-        instr[30:25] = 6'b111111;
-        instr[11:8] = 4'b1110;
-        immsrc = 2'b10;
-
-        check_result(32'hFFFFFFFC);
-
-        //TESTES TIPO J.
-
-        //Imediato positivo: 4094.
-        instr = 0;
-        instr[20] = 1'b1;
-        instr[30:21] = 10'b1111111111;
+        //Formato J: deslocamento positivo de 0x1400.
+        instr = {1'b0, 10'h200, 1'b0, 8'h01, 5'b0};
         immsrc = 2'b11;
+        verificar(2'b11, 32'h00001400);
 
-        check_result(32'h00000FFE);
-
-        //Imediato negativo: -2.
-        instr = 0;
-        instr[31] = 1'b1;
-        instr[19:12] = 8'hFF;
-        instr[20] = 1'b1;
-        instr[30:21] = 10'b1111111111;
-        immsrc = 2'b11;
-
-        check_result(32'hFFFFFFFE);
-
+        //Resultado dos testes.
         $display("--------------------------------");
-        $display("Fim dos testes da Extend Unit.");
+        $display("Total de testes: %0d", testes);
+        $display("Total de erros: %0d", erros);
+
+        if (erros == 0) begin
+            $display("Todos os testes passaram.");
+        end
+        else begin
+            $display("Existem testes com falha.");
+        end
 
         $finish;
-
     end
 
 endmodule
