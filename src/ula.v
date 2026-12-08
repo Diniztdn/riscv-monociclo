@@ -46,7 +46,7 @@ module ula_or(
 
 endmodule
 
-//Módulo Set Less Than.
+//Módulo Set Less Than (com sinal).
 module ula_slt(
     input wire [31:0] SubResult,
     input wire Overflow,
@@ -60,13 +60,15 @@ module ula_slt(
 
 endmodule
 
-//Integração dos módulos e admnistração dos sinais de entrada e saída.
+//Integração dos módulos e administração dos sinais de entrada e saída.
 module ula(
     input wire [31:0] A,
     input wire [31:0] B,
-    input wire [2:0] ULAControl,
+    input wire [3:0] ULAControl,
     output reg [31:0] Result,
-    output wire Zero
+    output wire Zero,
+    output wire LessSigned,
+    output wire LessUnsigned
 );
 
     wire [31:0] AddResult;
@@ -108,20 +110,24 @@ module ula(
         .Result(SLTResult)
     );
 
+    assign LessSigned   = SLTResult[0];
+    assign LessUnsigned = (A < B);
+
     always @(*) begin
         //Analisando a operação selecionada.
         case (ULAControl)
-
-            3'b000: Result = AddResult;
-            3'b001: Result = SubResult;
-            3'b010: Result = AndResult;
-            3'b011: Result = OrResult;
-            3'b101: Result = SLTResult;
-
+            4'd0: Result = AddResult;
+            4'd1: Result = SubResult;
+            4'd2: Result = AndResult;
+            4'd3: Result = OrResult;
+            4'd4: Result = A ^ B;
+            4'd5: Result = A << B[4:0];
+            4'd6: Result = A >> B[4:0];
+            4'd7: Result = $signed(A) >>> B[4:0];
+            4'd8: Result = SLTResult;
+            4'd9: Result = {31'b0, LessUnsigned};
             default: Result = 32'b0;
-
         endcase
-
     end
 
     assign Zero = (Result == 32'b0);
