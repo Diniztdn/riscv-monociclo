@@ -1,11 +1,12 @@
-
+`timescale 1ns/1ps
 module memoria_instrucoes(
     input wire [31:0] endereco,
-    output wire [31:0] instrucao
+    output wire [31:0] instrucao,
+    output wire fault
 );
 
-    //Memória com 256 instruções de 32 bits.
-    reg [31:0] memoria [0:255];
+    //Memória com 2048 instruções de 32 bits (0x0000 a 0x1FFC).
+    reg [31:0] memoria [0:2047];
 
     integer i;
     integer fd;
@@ -15,7 +16,7 @@ module memoria_instrucoes(
 
     //Inicialização das posições da memória.
     initial begin
-        for (i = 0; i < 256; i = i + 1) begin
+        for (i = 0; i < 2048; i = i + 1) begin
             memoria[i] = 32'h00000013;
         end
 
@@ -23,7 +24,7 @@ module memoria_instrucoes(
         fd = $fopen("programa.txt", "r");
         if (fd != 0) begin
             idx = 0;
-            while (!$feof(fd) && idx < 256) begin
+            while (!$feof(fd) && idx < 2048) begin
                 if ($fgets(linha, fd) != 0) begin
                     if ($sscanf(linha, "%h", valor) == 1) begin
                         memoria[idx] = valor;
@@ -35,7 +36,7 @@ module memoria_instrucoes(
         end
     end
 
-    //Leitura combinacional da instrução.
-    assign instrucao = memoria[endereco[9:2]];
+    assign fault     = (endereco > 32'h00001FFC) || (endereco[1:0] != 2'b00);
+    assign instrucao = fault ? 32'h00000000 : memoria[endereco[12:2]];
 
 endmodule
