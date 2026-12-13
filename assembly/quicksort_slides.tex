@@ -1,0 +1,425 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Cores e aparência simples
+\definecolor{UFSBlue}{HTML}{07529A}
+\definecolor{UFSYellow}{HTML}{F2B51B}
+\definecolor{CodeBG}{HTML}{F5F6F7}
+\definecolor{CodeComment}{HTML}{47734A}
+\definecolor{CodeKeyword}{HTML}{174E83}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=UFSBlue}
+\setbeamercolor{frametitle}{fg=white,bg=UFSBlue}
+\setbeamercolor{title}{fg=UFSBlue}
+\setbeamercolor{block title}{fg=white,bg=UFSBlue}
+\setbeamercolor{block body}{fg=black,bg=UFSBlue!6}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=0.65cm,dp=0.2cm,leftskip=0.4cm]{frametitle}%
+  \insertframetitle\hfill{\small\color{UFSYellow}\insertframenumber}\end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.2ex,dp=0.8ex,leftskip=0.4cm,rightskip=0.4cm]{author in head/foot}%
+  \color{gray}\scriptsize Arquitetura de Computadores \hfill UFS -- Engenharia de Computação\end{beamercolorbox}}}
+\setbeamertemplate{itemize item}{\color{UFSYellow}\small$\blacktriangleright$}
+
+\lstdefinestyle{CStyle}{
+  language=C,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{CodeKeyword}\bfseries,
+  commentstyle=\color{CodeComment}\itshape,
+  stringstyle=\color{black!70},
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=5pt,
+  showstringspaces=false,keepspaces=true,columns=fullflexible,
+  breaklines=true,breakatwhitespace=false,
+  frame=single,rulecolor=\color{black!15},backgroundcolor=\color{CodeBG},
+  tabsize=4,xleftmargin=1.3em,framexleftmargin=1em,
+  literate={á}{{\'a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+}
+\lstdefinestyle{AsmStyle}{
+  language={},
+  basicstyle=\ttfamily\scriptsize,
+  commentstyle=\color{CodeComment}\itshape,
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=5pt,
+  showstringspaces=false,keepspaces=true,columns=fullflexible,
+  breaklines=true,breakatwhitespace=false,
+  frame=single,rulecolor=\color{black!15},backgroundcolor=\color{CodeBG},
+  tabsize=4,xleftmargin=1.3em,framexleftmargin=1em,
+  morecomment=[l]{\#}
+}
+\lstdefinestyle{TermStyle}{
+  language={},
+  basicstyle=\ttfamily\scriptsize,
+  showstringspaces=false,keepspaces=true,columns=fullflexible,
+  breaklines=true,breakatwhitespace=false,
+  frame=single,rulecolor=\color{black!15},backgroundcolor=\color{CodeBG}
+}
+
+\title{Quicksort recursivo}
+\author{José Diniz Tojal Dantas Neto}
+\institute{Universidade Federal de Sergipe -- Engenharia de Computação}
+\date{2026.2}
+
+\begin{document}
+
+% 1 - Capa
+{\setbeamercolor{background canvas}{bg=white}
+\begin{frame}[plain]
+  \vspace{0.8cm}
+  {\color{UFSBlue}\Huge\bfseries Quicksort recursivo\par}
+  \vspace{0.2cm}
+  {\large Tradução de C para Assembly RISC-V (RV32I)\par}
+  \vspace{0.7cm}
+  {\color{UFSYellow}\rule{3.2cm}{2pt}}\par
+  \vspace{0.65cm}
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Aluno:} & José Diniz Tojal Dantas Neto \\
+    \textbf{Disciplina:} & Arquitetura de Computadores \\
+    \textbf{Professor:} & Calebe Micael de Oliveira Conceição \\
+    \textbf{Turma:} & T03 \\
+    \textbf{Período:} & 2026.2 \\
+  \end{tabular}
+  \vfill
+  {\small Universidade Federal de Sergipe}\par
+\end{frame}}
+
+% 2
+\begin{frame}{O que é o Quicksort?}
+  O \textbf{Quicksort} é um algoritmo de ordenação que organiza os elementos de um vetor, normalmente em ordem crescente.
+  \vspace{0.35cm}
+  \begin{itemize}
+    \item Ele escolhe um elemento chamado \textbf{pivô}.
+    \item Separa os valores menores que o pivô dos valores maiores ou iguais.
+    \item Coloca o pivô em sua posição correta.
+    \item Repete o processo nas partes restantes, usando \textbf{recursão}.
+  \end{itemize}
+  \vspace{0.25cm}
+  \begin{block}{Para que serve?}
+    Serve para ordenar dados, facilitando sua organização e a realização de operações como consultas e buscas.
+  \end{block}
+\end{frame}
+
+% 3
+\begin{frame}{Como funciona?}
+  \begin{enumerate}
+    \item Escolher o pivô. Neste programa, é sempre o último elemento do trecho.
+    \item Percorrer os demais elementos e colocar à esquerda aqueles que forem menores que o pivô.
+    \item Colocar o pivô entre as duas partes.
+    \item Ordenar recursivamente a parte esquerda e a parte direita.
+  \end{enumerate}
+  \vspace{0.35cm}
+  \begin{center}
+    \Large
+    \colorbox{UFSBlue!10}{\strut Valores menores}\quad
+    \colorbox{UFSYellow!35}{\strut Pivô}\quad
+    \colorbox{UFSBlue!10}{\strut Valores maiores ou iguais}
+  \end{center}
+  \vspace{0.25cm}
+  \begin{alertblock}{Quando a recursão termina?}
+    Quando o trecho tem zero ou um elemento, pois ele já está ordenado.
+  \end{alertblock}
+\end{frame}
+
+% 4
+\begin{frame}{Exemplo com o vetor do programa}
+  \textbf{Vetor inicial:} $[30,\ 15,\ 12,\ 0,\ -5,\ 7]$ \hfill \textbf{Pivô:} $7$
+  \vspace{0.2cm}
+  \small
+  \begin{tabularx}{\textwidth}{c X}
+    \toprule
+    \textbf{Etapa} & \textbf{Vetor} \\
+    \midrule
+    Inicial & $[30,\ 15,\ 12,\ 0,\ -5,\ \mathbf{7}]$ \\
+    Após analisar $0$ & $[0,\ 15,\ 12,\ 30,\ -5,\ \mathbf{7}]$ \\
+    Após analisar $-5$ & $[0,\ -5,\ 12,\ 30,\ 15,\ \mathbf{7}]$ \\
+    Pivô em sua posição & $[0,\ -5,\ \mathbf{7},\ 30,\ 15,\ 12]$ \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.3cm}
+  \begin{block}{Resultado depois das chamadas recursivas}
+    $[-5,\ 0,\ 7,\ 12,\ 15,\ 30]$
+  \end{block}
+  \small Os valores menores que 7 foram para a esquerda. Depois, as duas partes foram ordenadas.
+\end{frame}
+
+% 5 - C main
+\begin{frame}[fragile]{Código em C -- vetor e chamada do Quicksort}
+  O vetor é declarado e a função quicksort é chamada para ordená-lo em memória.
+  \vspace{0.12cm}
+  \begin{lstlisting}[style=CStyle]
+int main(void) {
+    int vetor[] = {30, 15, 12, 0, -5, 7};
+    int n = sizeof(vetor) / sizeof(vetor[0]);
+    quicksort(vetor, 0, n - 1);
+    return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% 6 - ASM memory init
+\begin{frame}[fragile]{Assembly -- gravação do vetor na memória}
+  Cada valor é carregado em um registrador e gravado em seu endereço de memória.
+  \vspace{0.1cm}
+  \begin{lstlisting}[style=AsmStyle]
+main:
+    addi sp, x0, 1020       # Inicializa pilha no topo (1 KB)
+    addi t0, x0, 30
+    sw   t0, 0(x0)          # mem[0] = 30
+    addi t0, x0, 15
+    sw   t0, 4(x0)          # mem[1] = 15
+    addi t0, x0, 12
+    sw   t0, 8(x0)          # mem[2] = 12
+    sw   x0, 12(x0)         # mem[3] = 0
+    addi t0, x0, -5
+    sw   t0, 16(x0)         # mem[4] = -5
+    addi t0, x0, 7
+    sw   t0, 20(x0)         # mem[5] = 7
+  \end{lstlisting}
+\end{frame}
+
+% 7 - ASM pointer setup
+\begin{frame}[fragile]{Assembly -- endereços e chamada inicial}
+  Os registradores \texttt{a0} e \texttt{a1} recebem os endereços do primeiro e do último elemento.
+  \vspace{0.1cm}
+  \begin{lstlisting}[style=AsmStyle]
+    addi a0, x0, 0          # low  = endereço 0 (vetor[0])
+    addi a1, x0, 20         # high = endereço 20 (vetor[5])
+    jal  ra, quicksort      # Chama quicksort(0, 20)
+fim:
+    beq  x0, x0, fim        # Laço infinito ao terminar
+  \end{lstlisting}
+\end{frame}
+
+% 8 - Comparação
+\begin{frame}{Comparação -- início do programa}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{Em C}
+    \begin{itemize}
+      \item O vetor é declarado em uma única linha.
+      \item O tamanho é calculado com \texttt{sizeof}.
+      \item A chamada usa os índices 0 e 5.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Em Assembly}
+    \begin{itemize}
+      \item Cada valor é carregado e gravado separadamente.
+      \item Os endereços usados são 0, 4, 8, 12, 16 e 20.
+      \item \texttt{a0} recebe o endereço inicial e \texttt{a1} o final.
+    \end{itemize}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{block}{O que mudou?}
+    Em C usamos índices. No Assembly usamos endereços de memória; por isso avançamos 4 bytes para chegar ao próximo inteiro.
+  \end{block}
+\end{frame}
+
+% 9 - C partition
+\begin{frame}[fragile]{Código em C -- troca e particionamento}
+  \texttt{Trocar} muda dois valores de posição. \texttt{Particionar} organiza o trecho em torno do pivô.
+  \vspace{0.1cm}
+  \begin{lstlisting}[style=CStyle]
+void trocar(int *a, int *b) {
+    int tmp = *a; *a = *b; *b = tmp;
+}
+int particionar(int v[], int baixo, int alto) {
+    int pivo = v[alto], i = baixo - 1;
+    for (int j = baixo; j < alto; j++) {
+        if (v[j] < pivo) trocar(&v[++i], &v[j]);
+    }
+    trocar(&v[i + 1], &v[alto]);
+    return i + 1;
+}
+  \end{lstlisting}
+\end{frame}
+
+% 10 - ASM partition A
+\begin{frame}[fragile]{Assembly -- comparação dos elementos}
+  \begin{lstlisting}[style=AsmStyle]
+quicksort:
+    bge  a0, a1, quicksort_fim # Caso base: low >= high
+    lw   t0, 0(a1)             # t0 = pivô = *high
+    addi t1, a0, -4            # i = low - 4 bytes
+    add  t2, a0, x0            # j = low
+loop:
+    bge  t2, a1, loop_fim      # Se j >= high, fim da varredura
+    lw   t3, 0(t2)             # t3 = *j
+    bge  t3, t0, nao_troca     # Se *j >= pivô, não troca
+  \end{lstlisting}
+\end{frame}
+
+% 11 - ASM partition B
+\begin{frame}[fragile]{Assembly -- trocas e posição do pivô}
+  Quando necessário, os valores são trocados. Ao final, o pivô vai para sua posição definitiva.
+  \vspace{0.1cm}
+  \begin{lstlisting}[style=AsmStyle]
+    addi t1, t1, 4             # i += 4
+    lw   t4, 0(t1)             # Troca *i com *j
+    sw   t3, 0(t1)
+    sw   t4, 0(t2)
+nao_troca:
+    addi t2, t2, 4             # j += 4
+    jal  x0, loop
+loop_fim:
+    addi t1, t1, 4             # p = i + 4 (posição do pivô)
+    lw   t4, 0(t1)             # Troca *p com *high
+    sw   t0, 0(t1)
+    sw   t4, 0(a1)
+  \end{lstlisting}
+\end{frame}
+
+% 12 - Compare partition
+\begin{frame}{Comparação -- particionamento}
+  \begin{tabularx}{\textwidth}{l X X}
+    \toprule
+    & \textbf{C} & \textbf{Assembly} \\
+    \midrule
+    Pivô & \texttt{vetor[alto]} & \texttt{lw t0, 0(a1)} \\
+    Comparação & \texttt{vetor[j] < pivô} & \texttt{bge t3, t0, nao\_troca} \\
+    Avanço & \texttt{i++} e \texttt{j++} & \texttt{addi} com incremento de 4 bytes \\
+    Troca & Chamada de \texttt{trocar} & Cargas e gravações com \texttt{lw}/\texttt{sw} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{0.35cm}
+  \begin{block}{O que mudou?}
+    A função auxiliar de troca não foi criada separadamente no Assembly. A troca foi escrita diretamente com instruções de memória.
+  \end{block}
+\end{frame}
+
+% 13 - C recursive
+\begin{frame}[fragile]{Código em C -- chamadas recursivas}
+  Depois de encontrar a posição do pivô, o Quicksort chama a si mesmo para ordenar os dois lados.
+  \vspace{0.15cm}
+  \begin{lstlisting}[style=CStyle]
+void quicksort(int v[], int baixo, int alto) {
+    if (baixo < alto) {
+        int pi = particionar(v, baixo, alto);
+        quicksort(v, baixo, pi - 1);
+        quicksort(v, pi + 1, alto);
+    }
+}
+  \end{lstlisting}
+  \vspace{0.2cm}
+  \small O pivô não entra novamente nas chamadas, pois já está em sua posição definitiva.
+\end{frame}
+
+% 14 - ASM recursion
+\begin{frame}[fragile]{Assembly -- recursão e pilha}
+  \begin{lstlisting}[style=AsmStyle]
+    addi sp, sp, -12           # Reserva 3 palavras na pilha
+    sw   ra, 8(sp)             # Salva endereço de retorno
+    sw   t1, 4(sp)             # Salva posição do pivô (p)
+    sw   a1, 0(sp)             # Salva high
+    addi a1, t1, -4            # 1ª chamada: quicksort(low, p - 4)
+    jal  ra, quicksort
+    lw   t1, 4(sp)             # Recupera p
+    addi a0, t1, 4             # 2ª chamada: quicksort(p + 4, high)
+    lw   a1, 0(sp)             # Recupera high
+    jal  ra, quicksort
+    lw   ra, 8(sp)             # Restaura retorno e libera pilha
+    addi sp, sp, 12
+quicksort_fim:
+    jalr x0, 0(ra)             # Retorna (ret)
+  \end{lstlisting}
+\end{frame}
+
+% 15 - Compare recursion
+\begin{frame}{Comparação -- recursão}
+  \begin{itemize}
+    \item Em C, as chamadas usam os índices \texttt{baixo}, \texttt{pi - 1}, \texttt{pi + 1} e \texttt{alto}.
+    \item No Assembly, os limites são endereços. Por isso, subtraímos ou somamos 4 bytes ao endereço do pivô.
+    \item A instrução \texttt{jal} faz a chamada e guarda o endereço de retorno em \texttt{ra}.
+    \item Antes de chamar novamente, o programa salva \texttt{ra}, a posição do pivô e o limite final na pilha.
+  \end{itemize}
+  \vspace{0.2cm}
+  \begin{block}{Em resumo}
+    A recursão é a mesma nos dois códigos. A diferença é que, em Assembly, o controle da pilha e dos endereços é feito explicitamente.
+  \end{block}
+\end{frame}
+
+% 16 - output
+\begin{frame}{Resultado após a ordenação}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{No C}
+    \begin{itemize}
+      \item O Quicksort altera o próprio vetor.
+      \item Após a chamada, os valores ficam em ordem crescente.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{No Assembly}
+    \begin{itemize}
+      \item O resultado também fica armazenado na memória de dados.
+      \item A conferência é feita diretamente nas posições do vetor no simulador.
+    \end{itemize}
+  \end{columns}
+  \vspace{0.3cm}
+  \begin{center}
+    \Large $[-5,\ 0,\ 7,\ 12,\ 15,\ 30]$
+  \end{center}
+  \small Resultado esperado após a execução do Quicksort.
+\end{frame}
+
+% 17 - Execução no Processador e Saída Esperada (NOVO)
+\begin{frame}[fragile]{Execução no Processador e Saída Esperada}
+  Para executar o \texttt{quicksort.hex} diretamente no processador com o Icarus Verilog:
+  \vspace{0.1cm}
+  \begin{lstlisting}[style=TermStyle]
+iverilog -g2012 -Itb_fornecidos/top -s tb_riscv -o sim.vvp src/*.v tb_fornecidos/top/tb_riscv.v
+vvp -n sim.vvp +PROG=programas/quicksort.hex +MAX=500
+  \end{lstlisting}
+  \vspace{0.1cm}
+  \textbf{Saída esperada no terminal} (PC parado no laço \texttt{fim} e vetor ordenado em \texttt{0x2000..0x2014}, omitindo a palavra nula \texttt{0} em \texttt{0x2004}):
+  \begin{lstlisting}[style=TermStyle]
+==================== ESTADO FINAL ====================
+PC final              : 0x0000003c
+Memória de dados e pilha (palavras não nulas em 0x00002000-0x00003fff):
+  0x00002000: 0xfffffffb          -5
+  0x00002008: 0x00000007           7
+  0x0000200c: 0x0000000c          12
+  0x00002010: 0x0000000f          15
+  0x00002014: 0x0000001e          30
+======================================================
+  \end{lstlisting}
+\end{frame}
+
+% 18 - Optimization response
+\begin{frame}{2) Existem oportunidades de otimização?}
+  \textbf{Sim.} Ao comparar as duas versões, é possível observar algumas melhorias:
+  \begin{enumerate}
+    \item \textbf{Evitar trocas desnecessárias:} não realizar a troca quando os dois elementos já estão na mesma posição.
+    \item \textbf{Escolher melhor o pivô:} usar, por exemplo, a mediana de três valores pode evitar partições muito desequilibradas em algumas entradas.
+    \item \textbf{Reduzir chamadas:} no Assembly, as operações de particionamento e troca foram incorporadas diretamente em \texttt{quicksort}, evitando chamadas separadas para essas funções.
+  \end{enumerate}
+  \vspace{0.2cm}
+  \begin{block}{Conclusão}
+    A tradução já simplifica a estrutura de chamadas, mas a escolha do pivô e as trocas ainda podem ser melhoradas. Essas mudanças não foram aplicadas para manter a lógica próxima do programa original.
+  \end{block}
+\end{frame}
+
+% 19 - Conclusion and reference
+\begin{frame}{Conclusão}
+  \begin{itemize}
+    \item O Quicksort organiza o vetor dividindo o problema em partes menores.
+    \item O código C expressa a lógica de forma mais direta.
+    \item O Assembly realiza as mesmas operações com registradores, endereços de memória e controle explícito da pilha.
+    \item A tradução permitiu identificar oportunidades de reduzir trocas e chamadas, além de melhorar a escolha do pivô.
+  \end{itemize}
+  \vfill
+  \small\textbf{Referência:} Patterson, D. A.; Hennessy, J. L. \textit{Computer Organization and Design: The Hardware/Software Interface}. Apêndice A, especialmente a seção A.10.
+  \vspace{0.2cm}
+  \begin{center}
+    {\Large\color{UFSBlue}\bfseries Obrigado!}
+  \end{center}
+\end{frame}
+
+\end{document}
