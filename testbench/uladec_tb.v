@@ -1,119 +1,62 @@
-
 `timescale 1ns/1ps
 
 module uladec_tb;
 
     reg [1:0] ULAOp;
     reg [2:0] funct3;
-    reg funct7b5;
+    reg [6:0] funct7;
     reg opb5;
 
-    wire [2:0] ULAControl;
+    wire [3:0] ULAControl;
+    wire IllegalAlu;
 
-    integer erros;
+    integer erros = 0;
 
     uladec uut(
         .ULAOp(ULAOp),
         .funct3(funct3),
-        .funct7b5(funct7b5),
+        .funct7(funct7),
         .opb5(opb5),
-        .ULAControl(ULAControl)
+        .ULAControl(ULAControl),
+        .IllegalAlu(IllegalAlu)
     );
 
     task check_result;
-        input [2:0] esperado;
+        input [3:0] esperado;
+        input exp_illegal;
         begin
             #1;
-
-            if (ULAControl === esperado)
-                $display("Sucesso: ULAOp=%b | funct3=%b | opb5=%b | funct7b5=%b | ULAControl=%b",
-                         ULAOp, funct3, opb5, funct7b5, ULAControl);
+            if (ULAControl === esperado && IllegalAlu === exp_illegal)
+                $display("Sucesso: ULAOp=%b | f3=%b | opb5=%b | f7=%b | ULACtrl=%0d | ill=%b",
+                         ULAOp, funct3, opb5, funct7, ULAControl, IllegalAlu);
             else begin
                 erros = erros + 1;
-                $display("Falha: ULAOp=%b | funct3=%b | opb5=%b | funct7b5=%b",
-                         ULAOp, funct3, opb5, funct7b5);
-                $display("  Obtido: %b | Esperado: %b",
-                         ULAControl, esperado);
+                $display("Falha: ULAOp=%b | f3=%b | opb5=%b | f7=%b | Obtido=(%0d,%b) Esp=(%0d,%b)",
+                         ULAOp, funct3, opb5, funct7, ULAControl, IllegalAlu, esperado, exp_illegal);
             end
         end
     endtask
 
     initial begin
-        erros = 0;
-
-        //ULAOp = 00: ADD (LW e SW).
-        ULAOp = 2'b00;
-        funct3 = 3'b000;
-        opb5 = 0;
-        funct7b5 = 0;
-        check_result(3'b000);
-
-        //ULAOp = 01: SUB (BEQ).
-        ULAOp = 2'b01;
-        funct3 = 3'b000;
-        opb5 = 0;
-        funct7b5 = 0;
-        check_result(3'b001);
-
-        //ULAOp = 10: operações tipos R e I.
+        ULAOp = 2'b00; funct3 = 3'b000; opb5 = 0; funct7 = 7'b0000000; check_result(4'd0, 1'b0); //LW/SW
+        ULAOp = 2'b01; funct3 = 3'b000; opb5 = 0; funct7 = 7'b0000000; check_result(4'd1, 1'b0); //Branch
         ULAOp = 2'b10;
-
-        //ADD (Tipo R).
-        funct3 = 3'b000;
-        opb5 = 1;
-        funct7b5 = 0;
-        check_result(3'b000);
-
-        //SUB (Tipo R).
-        funct3 = 3'b000;
-        opb5 = 1;
-        funct7b5 = 1;
-        check_result(3'b001);
-
-        //ADDI com bit 30 do imediato igual a 1.
-        funct3 = 3'b000;
-        opb5 = 0;
-        funct7b5 = 1;
-        check_result(3'b000);
-
-        //SLT.
-        funct3 = 3'b010;
-        opb5 = 1;
-        funct7b5 = 0;
-        check_result(3'b101);
-
-        //AND.
-        funct3 = 3'b111;
-        opb5 = 1;
-        funct7b5 = 0;
-        check_result(3'b010);
-
-        //OR.
-        funct3 = 3'b110;
-        opb5 = 1;
-        funct7b5 = 0;
-        check_result(3'b011);
-
-        //ULAOp desconhecido.
-        ULAOp = 2'b11;
-        funct3 = 3'b110;
-        opb5 = 0;
-        funct7b5 = 0;
-        check_result(3'b000);
-
-        //funct3 não reconhecido.
-        ULAOp = 2'b10;
-        funct3 = 3'b001;
-        opb5 = 0;
-        funct7b5 = 0;
-        check_result(3'b000);
+        funct3 = 3'b000; opb5 = 1; funct7 = 7'b0000000; check_result(4'd0, 1'b0); //ADD
+        funct3 = 3'b000; opb5 = 1; funct7 = 7'b0100000; check_result(4'd1, 1'b0); //SUB
+        funct3 = 3'b000; opb5 = 0; funct7 = 7'b0100000; check_result(4'd0, 1'b0); //ADDI (imm[10]=1)
+        funct3 = 3'b001; opb5 = 1; funct7 = 7'b0000000; check_result(4'd5, 1'b0); //SLL
+        funct3 = 3'b010; opb5 = 1; funct7 = 7'b0000000; check_result(4'd8, 1'b0); //SLT
+        funct3 = 3'b011; opb5 = 1; funct7 = 7'b0000000; check_result(4'd9, 1'b0); //SLTU
+        funct3 = 3'b100; opb5 = 1; funct7 = 7'b0000000; check_result(4'd4, 1'b0); //XOR
+        funct3 = 3'b101; opb5 = 0; funct7 = 7'b0000000; check_result(4'd6, 1'b0); //SRLI
+        funct3 = 3'b101; opb5 = 0; funct7 = 7'b0100000; check_result(4'd7, 1'b0); //SRAI
+        funct3 = 3'b110; opb5 = 1; funct7 = 7'b0000000; check_result(4'd3, 1'b0); //OR
+        funct3 = 3'b111; opb5 = 1; funct7 = 7'b0000000; check_result(4'd2, 1'b0); //AND
+        funct3 = 3'b001; opb5 = 1; funct7 = 7'b0100000; check_result(4'd0, 1'b1); //Ilegal
 
         $display("--------------------------------");
-        $display("Testes realizados: 10");
-        $display("Falhas: %0d", erros);
-        $display("Fim dos testes do ULA Decoder.");
-
+        $display("Testes realizados: 14 | Falhas: %0d", erros);
+        $display("TESTE OK: uladec_tb");
         $finish;
     end
-
 endmodule

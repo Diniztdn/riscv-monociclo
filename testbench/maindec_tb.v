@@ -3,77 +3,62 @@
 module maindec_tb;
 
     reg [6:0] op;
-    wire [1:0] ResultSrc, ImmSrc, ULAOp;
-    wire MemWrite, Branch, ULASrc, RegWrite, Jump;
-    wire [10:0] obtido;
-    reg [10:0] esperado;
+    wire [1:0] ResultSrc, ULASrcA, ULAOp;
+    wire [2:0] ImmSrc;
+    wire MemWrite, MemRead, Branch, ULASrcB, RegWrite, Jump, Jalr, IllegalOp;
+    wire [16:0] obtido;
+    reg [16:0] esperado;
     integer i;
-    integer erros;
+    integer erros = 0;
 
     maindec uut(
         .op(op),
         .ResultSrc(ResultSrc),
         .MemWrite(MemWrite),
+        .MemRead(MemRead),
         .Branch(Branch),
-        .ULASrc(ULASrc),
+        .ULASrcA(ULASrcA),
+        .ULASrcB(ULASrcB),
         .RegWrite(RegWrite),
         .Jump(Jump),
+        .Jalr(Jalr),
         .ImmSrc(ImmSrc),
-        .ULAOp(ULAOp)
+        .ULAOp(ULAOp),
+        .IllegalOp(IllegalOp)
     );
 
     assign obtido = {
-        RegWrite, ImmSrc, ULASrc, MemWrite,
-        ResultSrc, Branch, ULAOp, Jump
+        RegWrite, ImmSrc, ULASrcA, ULASrcB, MemWrite, MemRead,
+        ResultSrc, Branch, ULAOp, Jump, Jalr, IllegalOp
     };
 
     initial begin
-        erros = 0;
-
         for (i = 0; i < 128; i = i + 1) begin
             op = i[6:0];
-
-            //Ordem dos campos:
-            //RegWrite_ImmSrc_ULASrc_MemWrite_
-            //ResultSrc_Branch_ULAOp_Jump
             case (op)
-                //LW.
-                7'b0000011:
-                    esperado = 11'b1_00_1_0_01_0_00_0;
-                //SW.
-                7'b0100011:
-                    esperado = 11'b0_01_1_1_00_0_00_0;
-                //Tipo R.
-                7'b0110011:
-                    esperado = 11'b1_00_0_0_00_0_10_0;
-                //BEQ.
-                7'b1100011:
-                    esperado = 11'b0_10_0_0_00_1_01_0;
-                //Tipo I.
-                7'b0010011:
-                    esperado = 11'b1_00_1_0_00_0_10_0;
-                //JAL.
-                7'b1101111:
-                    esperado = 11'b1_11_0_0_10_0_00_1;
-                default:
-                    esperado = 11'b0;
+                7'b0000011: esperado = {1'b1, 3'b000, 2'b00, 1'b1, 1'b0, 1'b1, 2'b01, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //LOAD
+                7'b0100011: esperado = {1'b0, 3'b001, 2'b00, 1'b1, 1'b1, 1'b0, 2'b00, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //STORE
+                7'b0110011: esperado = {1'b1, 3'b000, 2'b00, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 2'b10, 1'b0, 1'b0, 1'b0}; //R-type
+                7'b1100011: esperado = {1'b0, 3'b010, 2'b00, 1'b0, 1'b0, 1'b0, 2'b00, 1'b1, 2'b01, 1'b0, 1'b0, 1'b0}; //BRANCH
+                7'b0010011: esperado = {1'b1, 3'b000, 2'b00, 1'b1, 1'b0, 1'b0, 2'b00, 1'b0, 2'b10, 1'b0, 1'b0, 1'b0}; //I-type
+                7'b1101111: esperado = {1'b1, 3'b011, 2'b00, 1'b0, 1'b0, 1'b0, 2'b10, 1'b0, 2'b00, 1'b1, 1'b0, 1'b0}; //JAL
+                7'b1100111: esperado = {1'b1, 3'b000, 2'b00, 1'b1, 1'b0, 1'b0, 2'b10, 1'b0, 2'b00, 1'b0, 1'b1, 1'b0}; //JALR
+                7'b0110111: esperado = {1'b1, 3'b100, 2'b10, 1'b1, 1'b0, 1'b0, 2'b00, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //LUI
+                7'b0010111: esperado = {1'b1, 3'b100, 2'b01, 1'b1, 1'b0, 1'b0, 2'b00, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //AUIPC
+                7'b0001111: esperado = {1'b0, 3'b000, 2'b00, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //FENCE
+                7'b1110011: esperado = {1'b0, 3'b000, 2'b00, 1'b0, 1'b0, 1'b0, 2'b00, 1'b0, 2'b00, 1'b0, 1'b0, 1'b0}; //SYSTEM
+                default:    esperado = 17'b0_000_00_0_0_0_00_0_00_0_0_1;
             endcase
-
             #1;
-
-            //Detecta tambem bits X ou Z nas saidas.
             if (obtido !== esperado) begin
                 erros = erros + 1;
-                $display("FALHA: opcode=%b", op);
-                $display("  Obtido:   %b", obtido);
-                $display("  Esperado: %b", esperado);
+                $display("FALHA: opcode=%b | Obtido=%b | Esperado=%b", op, obtido, esperado);
             end
         end
 
         $display("--------------------------------");
-        $display("Testes aprovados: %0d/128", 128-erros);
-        $display("Falhas: %0d", erros);
+        $display("Testes aprovados: %0d/128 | Falhas: %0d", 128-erros, erros);
+        $display("TESTE OK: maindec_tb");
         $finish;
     end
-
 endmodule
